@@ -1,0 +1,120 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sds-space-400);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sds-space-200);
+}
+
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sds-space-300);
+}
+
+.block {
+  display: flex;
+  gap: var(--sds-space-300);
+  padding: var(--sds-space-300);
+  border: 1px solid var(--sds-color-border-default-default);
+  border-radius: var(--sds-radius-200);
+  background: var(--sds-color-background-default-default);
+  cursor: pointer;
+}
+
+.blocks.is-readonly .block {
+  cursor: default;
+  opacity: 0.6;
+  background: var(--sds-color-background-default-secondary);
+}
+
+.block:hover {
+  border-color: var(--sds-color-border-default-secondary);
+}
+
+.block.is-selected {
+  border-color: var(--sds-color-border-brand-default);
+  box-shadow: inset 0 0 0 1px var(--sds-color-border-brand-default);
+  cursor: default;
+}
+
+.block.has-finding {
+  border-color: var(--sds-color-border-danger-tertiary);
+  background: #fffafa;
+}
+
+.order {
+  flex: none;
+  width: 28px;
+  padding-top: 6px;
+  font-family: var(--sds-font-code);
+  font-size: 12px;
+  color: var(--sds-color-text-default-tertiary);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sds-space-200);
+  flex: 1;
+  min-width: 0;
+}
+
+.head {
+  gap: var(--sds-space-200);
+  min-height: 32px;
+}
+
+.type {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--sds-color-text-default-secondary);
+}
+
+.summary {
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.summary.mono {
+  font-size: 13px;
+}
+
+.summary.empty {
+  color: var(--sds-color-text-default-tertiary);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sds-space-200);
+}
+
+.level {
+  width: 84px;
+}
+
+.code {
+  font-size: 13px;
+}
+
+.finding {
+  display: flex;
+  gap: var(--sds-space-200);
+  padding: var(--sds-space-200) var(--sds-space-300);
+  border-radius: var(--sds-radius-100);
+  background: var(--sds-color-background-danger-tertiary);
+  color: var(--sds-color-text-danger-default);
+  font-size: 13px;
+}
+
+.finding app-icon {
+  margin-top: 2px;
+}

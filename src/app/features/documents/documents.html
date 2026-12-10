@@ -1,0 +1,160 @@
+<div class="page">
+  <div class="page-header">
+    <div class="col">
+      <h1 class="text-heading">{{ heading() ?? 'Documentos' }}</h1>
+      <p class="text-small text-secondary">
+        @if (subheading()) {
+          {{ subheading() }} ·
+        }
+        {{ total() }} documentos · del más reciente al más antiguo
+      </p>
+    </div>
+    <button class="btn" type="button" (click)="creating.set(true)">
+      <app-icon name="plus" [size]="16" /> Nuevo documento
+    </button>
+  </div>
+
+  @if (!fixedStatus()) {
+    <div class="kpi-grid">
+      @for (item of statuses; track item) {
+        <button class="card kpi kpi-btn" type="button" [class.is-active]="status() === item" (click)="setStatus(status() === item ? null : item)">
+          <div class="row">
+            <span class="text-small text-secondary">{{ statusPlural[item] }}</span>
+            <span class="spacer"></span>
+            <app-icon [name]="kpiIcons[item]" [size]="16" class="text-secondary" />
+          </div>
+          <span class="kpi-value">{{ counts()?.[item] ?? '—' }}</span>
+          <span class="text-small text-tertiary">{{ kpiHints[item] }}</span>
+        </button>
+      }
+    </div>
+  }
+
+  <div class="toolbar">
+    @if (!fixedStatus()) {
+      <div class="tabs grow">
+        <button class="tab" type="button" [class.is-active]="!status()" (click)="setStatus(null)">Todos</button>
+        @for (item of statuses; track item) {
+          <button class="tab" type="button" [class.is-active]="status() === item" (click)="setStatus(item)">
+            {{ statusPlural[item] }}
+          </button>
+        }
+      </div>
+    } @else {
+      <span class="spacer"></span>
+    }
+    <select class="select input-sm filter" aria-label="Filtrar por plantilla" [ngModel]="templateId()" (ngModelChange)="templateId.set($event || null)">
+      <option [ngValue]="null">Plantilla: todas</option>
+      @for (template of catalog.templates(); track template.template_id) {
+        <option [ngValue]="template.template_id">{{ template.name }}</option>
+      }
+    </select>
+    <select class="select input-sm filter" aria-label="Filtrar por tipo" [ngModel]="type()" (ngModelChange)="type.set($event || null)">
+      <option [ngValue]="null">Tipo: todos</option>
+      @for (item of types; track item) {
+        <option [ngValue]="item">{{ item }}</option>
+      }
+    </select>
+  </div>
+
+  @if (q() || filtersApplied()) {
+    <div class="row text-small text-secondary">
+      @if (q()) {
+        <span>Resultados para «{{ q() }}»</span>
+      }
+      <button class="btn btn-subtle btn-sm" type="button" (click)="clearFilters()">Quitar filtros</button>
+    </div>
+  }
+
+  <div class="card table-card">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Título y slug</th>
+          <th>Tipo</th>
+          <th>Plantilla</th>
+          <th>Estado</th>
+          <th>Última edición</th>
+          <th class="actions-col"><span class="visually-hidden">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (doc of items(); track doc.document_id) {
+          <tr>
+            <td class="title-cell">
+              <a class="text-strong doc-link" [routerLink]="['/documentos', doc.document_id]">{{ doc.title }}</a>
+              <span class="text-small text-secondary mono-slug">/{{ doc.slug }}</span>
+            </td>
+            <td class="text-small text-secondary" [title]="typeLabels[doc.content_type]">{{ doc.content_type }}</td>
+            <td class="text-small text-secondary">{{ catalog.name(doc.template_id) }}</td>
+            <td>
+              <div class="row" style="gap: 6px">
+                <app-status-badge [status]="doc.status" />
+                @if (doc.findings_count) {
+                  <span class="text-xs text-secondary" title="Observaciones del último dictamen">{{ doc.findings_count }} obs.</span>
+                }
+              </div>
+            </td>
+            <td class="text-small text-secondary">{{ friendlyDate(doc.updated_at) }}</td>
+            <td class="actions-col">
+              <a class="icon-btn" [routerLink]="['/documentos', doc.document_id]" [attr.aria-label]="'Abrir ' + doc.title" title="Abrir en el editor">
+                <app-icon name="edit" [size]="16" />
+              </a>
+              @if (hasMetrics(doc)) {
+                <a class="icon-btn" [routerLink]="['/metricas', doc.document_id]" [attr.aria-label]="'Métricas de ' + doc.title" title="Ver métricas">
+                  <app-icon name="bar-chart" [size]="16" />
+                </a>
+              }
+              @if (canDelete(doc)) {
+                <button class="icon-btn" type="button" [attr.aria-label]="'Eliminar ' + doc.title" title="Eliminar borrador" (click)="toDelete.set(doc)">
+                  <app-icon name="trash" [size]="16" />
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="empty-state">
+              @if (loading()) {
+                Cargando documentos…
+              } @else if (loadError()) {
+                {{ loadError() }}. <button class="btn btn-subtle btn-sm" type="button" (click)="reload()">Reintentar</button>
+              } @else if (filtersApplied() || activeStatus()) {
+                No hay documentos con estos filtros.
+              } @else {
+                Aún no hay documentos. Crea el primero con «Nuevo documento».
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <div class="table-footer">
+      <span class="text-small text-secondary">
+        Mostrando {{ items().length }}{{ filtersApplied() ? '' : ' de ' + total() }} · paginación por cursor (next_cursor)
+      </span>
+      <span class="spacer"></span>
+      @if (nextCursor()) {
+        <button class="btn btn-neutral btn-sm" type="button" [disabled]="loading()" (click)="loadMore()">
+          {{ loading() ? 'Cargando…' : 'Cargar más' }}
+        </button>
+      }
+    </div>
+  </div>
+</div>
+
+@if (creating()) {
+  <app-new-document-dialog (created)="onCreated($event)" (closed)="creating.set(false)" />
+}
+
+@if (toDelete(); as doc) {
+  <app-confirm-dialog
+    [title]="'¿Eliminar «' + doc.title + '»?'"
+    message="El borrador se elimina definitivamente (DELETE /documents/{id}). Las publicaciones nunca se borran."
+    confirmLabel="Eliminar borrador"
+    [danger]="true"
+    [busy]="deleting()"
+    (confirm)="confirmDelete()"
+    (cancel)="toDelete.set(null)"
+  />
+}

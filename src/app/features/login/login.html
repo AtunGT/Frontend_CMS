@@ -1,0 +1,96 @@
+<section class="brand-panel">
+  <div class="row">
+    <span class="brand-mark">C</span>
+    <div class="col" style="gap: 0">
+      <span class="text-strong">CMS Core</span>
+      <span class="text-small muted">Consola de administración web</span>
+    </div>
+  </div>
+
+  <div class="col pitch">
+    <h1 class="headline">Crea, revisa y publica contenido desde un solo lugar.</h1>
+    <p class="muted">
+      La consola consume la API cms-core-api v1: plantillas, documentos por bloques, revisión automática, vista
+      previa en vivo y métricas de cada publicación.
+    </p>
+    <ul class="roles">
+      <li>
+        <span class="role-icon"><app-icon name="edit" [size]="16" /></span>
+        <div>
+          <span class="text-strong">Autor</span>
+          <p class="text-small muted">Crea documentos por bloques, pide la revisión del agente y publica.</p>
+        </div>
+      </li>
+      <li>
+        <span class="role-icon"><app-icon name="shield" [size]="16" /></span>
+        <div>
+          <span class="text-strong">Administrador</span>
+          <p class="text-small muted">Además gestiona plantillas, contratos de metadatos y la plantilla predeterminada.</p>
+        </div>
+      </li>
+      <li>
+        <span class="role-icon"><app-icon name="globe" [size]="16" /></span>
+        <div>
+          <span class="text-strong">Lector del sitio</span>
+          <p class="text-small muted">Lee el sitio estático publicado. No necesita cuenta en la consola.</p>
+        </div>
+      </li>
+    </ul>
+  </div>
+
+  <span class="text-xs muted">cms-core-api v1 · Consola web</span>
+</section>
+
+<section class="form-panel">
+  <form class="form" (ngSubmit)="submit()">
+    <div class="col">
+      <h2 class="text-heading">Iniciar sesión</h2>
+      <p class="text-small text-secondary">Usa tu cuenta de autor o de administrador.</p>
+    </div>
+
+    <label class="field">
+      <span class="field-label">Correo electrónico</span>
+      <input class="input" type="email" name="email" autocomplete="username" required [(ngModel)]="email" />
+    </label>
+
+    <label class="field">
+      <span class="field-label">Contraseña</span>
+      <input
+        class="input"
+        type="password"
+        name="password"
+        autocomplete="current-password"
+        required
+        [(ngModel)]="password"
+      />
+    </label>
+
+    @if (error()) {
+      <p class="field-error" role="alert">{{ error() }}</p>
+    }
+
+    <button class="btn" type="submit">Entrar a la consola</button>
+
+    <div class="notice">
+      <app-icon name="info" />
+      <div class="col" style="gap: 4px">
+        <span class="notice-title">Permisos según tu rol</span>
+        <span>
+          La consola solo muestra las acciones que tu rol permite. Cada cambio se envía con Idempotency-Key para
+          evitar registros duplicados.
+        </span>
+      </div>
+    </div>
+
+    <div class="col demo">
+      <span class="text-small text-secondary">Usuarios de prueba (el inicio de sesión es simulado):</span>
+      <div class="row">
+        @for (user of demoUsers; track user.email) {
+          <button class="btn btn-neutral btn-sm" type="button" (click)="fill(user.email, user.password)">
+            {{ roleLabels[user.role] }} · {{ user.name }}
+          </button>
+        }
+      </div>
+    </div>
+  </form>
+</section>

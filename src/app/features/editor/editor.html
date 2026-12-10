@@ -1,0 +1,200 @@
+@if (doc(); as d) {
+  @let w = work()!;
+  <header class="head">
+    <a class="icon-btn" routerLink="/documentos" aria-label="Volver a documentos" title="Volver a documentos">
+      <app-icon name="arrow-left" />
+    </a>
+    <div class="col title-col">
+      <span class="text-subheading truncate">{{ w.title || 'Sin título' }}</span>
+      <span class="text-small text-secondary truncate">
+        /{{ w.slug }} · Plantilla: {{ catalog.name(d.template_id) }} · {{ d.content_type }}
+      </span>
+    </div>
+    <app-status-badge [status]="d.status" />
+    <span class="save-state text-small" [class.is-dirty]="dirty()">
+      @if (dirty()) {
+        <app-icon name="clock" [size]="14" /> Cambios sin guardar
+      } @else if (d.status === 'PUBLICADO' || d.status === 'ARCHIVADO') {
+        <app-icon name="check-circle" [size]="14" /> Publicado {{ friendlyDate(d.published_at) }}
+      } @else {
+        <app-icon name="check-circle" [size]="14" /> Guardado {{ friendlyDate(d.updated_at) }}
+      }
+    </span>
+    <span class="spacer"></span>
+
+    @if (d.status !== 'ARCHIVADO') {
+      <button
+        class="btn btn-neutral"
+        type="button"
+        [disabled]="!editable() || !dirty() || saving() || !!validationIssue()"
+        [title]="validationIssue() || (editable() ? '' : 'La plantilla congelada no permite editar')"
+        (click)="save()"
+      >
+        <app-icon name="save" [size]="16" /> {{ saving() ? 'Guardando…' : 'Guardar' }}
+      </button>
+    }
+    @if (d.status === 'BORRADOR') {
+      <button class="btn btn-neutral" type="button" [disabled]="dirty() || reviewing()" [title]="dirty() ? 'Guarda antes de pedir la revisión' : ''" (click)="requestReview()">
+        <app-icon name="send" [size]="16" /> {{ reviewing() ? 'Enviando…' : 'Solicitar revisión' }}
+      </button>
+    }
+    @if (d.status === 'BORRADOR' || d.status === 'EN_REVISION') {
+      <button class="btn" type="button" [disabled]="!!publishBlocker()" [title]="publishBlocker()" (click)="publishOpen.set(true)">Publicar</button>
+    }
+    @if (d.status === 'PUBLICADO' || d.status === 'ARCHIVADO') {
+      <a class="btn btn-neutral" [routerLink]="['/metricas', d.document_id]"><app-icon name="bar-chart" [size]="16" /> Ver métricas</a>
+    }
+    @if (d.status === 'PUBLICADO') {
+      <button class="btn btn-danger-subtle" type="button" (click)="archiveOpen.set(true)">Archivar</button>
+    }
+  </header>
+
+  <div class="split">
+    <section class="editor-pane">
+      <div class="tabs pane-tabs">
+        <button class="tab" type="button" [class.is-active]="tab() === 'contenido'" (click)="tab.set('contenido')">Contenido</button>
+        <button class="tab" type="button" [class.is-active]="tab() === 'metadatos'" (click)="tab.set('metadatos')">
+          Metadatos
+          @if (progress().percent < 100) {
+            <span class="count warn">{{ progress().filled }}/{{ progress().total }}</span>
+          }
+        </button>
+        <button class="tab" type="button" [class.is-active]="tab() === 'revision'" (click)="tab.set('revision')">
+          Revisión
+          @if (findingsCount()) {
+            <span class="count">{{ findingsCount() }}</span>
+          }
+        </button>
+      </div>
+
+      <div class="pane-body">
+        @switch (d.status) {
+          @case ('ARCHIVADO') {
+            <div class="notice notice-alert">
+              <app-icon name="archive" />
+              <div class="col" style="gap: 4px">
+                <span class="notice-title">Documento archivado</span>
+                <span>ARCHIVADO es un estado terminal: ya no se edita, publica ni borra. Sus métricas siguen disponibles.</span>
+              </div>
+            </div>
+          }
+          @case ('PUBLICADO') {
+            @if (editable()) {
+              <div class="notice">
+                <app-icon name="info" />
+                <div class="col" style="gap: 4px">
+                  <span class="notice-title">Edición de un documento publicado</span>
+                  <span>Su plantilla congelada permite editarlo: al guardar, la API vuelve a compilar el sitio.</span>
+                </div>
+              </div>
+            } @else {
+              <div class="notice">
+                <app-icon name="lock" />
+                <div class="col" style="gap: 4px">
+                  <span class="notice-title">Edición bloqueada</span>
+                  <span>
+                    La plantilla congelada de este documento tiene allow_published_edit = No. Un cambio respondería 409
+                    PUBLISHED_EDIT_NOT_ALLOWED.
+                  </span>
+                </div>
+              </div>
+            }
+          }
+          @case ('EN_REVISION') {
+            @if (tab() !== 'revision') {
+              <div class="notice">
+                <app-icon name="info" />
+                <span>Si guardas cambios, el documento vuelve a BORRADOR y habrá que pedir otra revisión.</span>
+              </div>
+            }
+          }
+        }
+
+        @switch (tab()) {
+          @case ('contenido') {
+            <app-canvas-editor
+              [work]="w"
+              [readonly]="!editable()"
+              [findings]="findingsByBlock()"
+              [(selectedKey)]="selectedKey"
+              (changed)="onChanged()"
+            />
+          }
+          @case ('metadatos') {
+            <app-metadata-form
+              [work]="w"
+              [contract]="contract()"
+              [contractSource]="contractSource()"
+              [readonly]="!editable()"
+              [canChangeTemplate]="canChangeTemplate()"
+              [templates]="templateOptions()"
+              [apiErrors]="apiMetaErrors()"
+              [slugTaken]="saveProblem()?.code === 'SLUG_TAKEN'"
+              (changed)="onChanged()"
+              (templateChange)="onTemplateChange($event)"
+            />
+          }
+          @case ('revision') {
+            <app-review-panel
+              [doc]="d"
+              [dirty]="dirty()"
+              [busy]="reviewing()"
+              (requestReview)="requestReview()"
+              (focusBlock)="focusBlock($event)"
+              (publish)="publishOpen.set(true)"
+              (editAgain)="tab.set('contenido')"
+            />
+          }
+        }
+      </div>
+
+      <footer class="pane-footer text-small text-secondary">
+        <span>{{ w.blocks.length }} bloques · orden 1..{{ w.blocks.length }} sin huecos</span>
+        <span class="spacer"></span>
+        <span>{{ contractSource() }} · metadatos {{ progress().filled }}/{{ progress().total }}</span>
+      </footer>
+    </section>
+
+    <app-preview-pane
+      class="preview"
+      [readonly]="!editable()"
+      [state]="preview()?.state() ?? 'idle'"
+      [html]="preview()?.html() ?? ''"
+      [lastBeat]="preview()?.lastBeat() ?? null"
+      [warning]="preview()?.warning() ?? ''"
+      [closedReason]="preview()?.closedReason() ?? ''"
+      [now]="now()"
+      [slug]="w.slug"
+      [contentType]="d.content_type"
+      [title]="w.title"
+      [blocks]="w.blocks"
+      (reconnect)="reconnectPreview()"
+    />
+  </div>
+
+  @if (publishOpen()) {
+    <app-publish-dialog [doc]="d" [template]="savedTemplate()" [dirty]="dirty()" (published)="onPublished()" (closed)="publishOpen.set(false)" />
+  }
+  @if (archiveOpen()) {
+    <app-confirm-dialog
+      [title]="'¿Archivar «' + d.title + '»?'"
+      message="El documento sale del sitio y queda en solo lectura. ARCHIVADO es terminal: no se puede volver a publicar."
+      confirmLabel="Archivar"
+      [danger]="true"
+      [busy]="archiving()"
+      (confirm)="archive()"
+      (cancel)="archiveOpen.set(false)"
+    />
+  }
+} @else {
+  <div class="center">
+    @if (loading()) {
+      <p class="text-secondary">Cargando documento…</p>
+    } @else {
+      <div class="col" style="align-items: center">
+        <p class="text-subheading">{{ loadError() || 'No se pudo abrir el documento' }}</p>
+        <a class="btn btn-neutral" routerLink="/documentos">Volver a documentos</a>
+      </div>
+    }
+  </div>
+}

@@ -1,0 +1,62 @@
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sds-space-300);
+}
+
+.doc-select {
+  min-width: 320px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sds-space-400);
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sds-space-400);
+  align-items: start;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sds-space-200);
+  margin: var(--sds-space-300) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stepper li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sds-space-100);
+  color: var(--sds-color-text-default-tertiary);
+}
+
+.stepper .bar {
+  width: 100%;
+  height: 4px;
+  margin-bottom: var(--sds-space-200);
+  border-radius: var(--sds-radius-full);
+  background: var(--sds-color-background-default-tertiary);
+}
+
+.stepper li.done,
+.stepper li.current {
+  color: var(--sds-color-text-default-default);
+}
+
+.stepper li.done .bar,
+.stepper li.current .bar {
+  background: var(--sds-color-background-brand-default);
+}
+
+.funnel-step {
+  gap: var(--sds-space-100);
+  margin-top: var(--sds-space-200);
+}

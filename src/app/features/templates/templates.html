@@ -1,0 +1,202 @@
+<div class="page">
+  <div class="page-header">
+    <div class="col">
+      <h1 class="text-heading">Plantillas</h1>
+      <p class="text-small text-secondary">
+        Cada plantilla define el contrato de metadatos de un tipo de contenido. Al publicar, el documento guarda una copia
+        congelada.
+      </p>
+    </div>
+    <button class="btn" type="button" (click)="startNew()"><app-icon name="plus" [size]="16" /> Nueva plantilla</button>
+  </div>
+
+  <div class="layout">
+    <section class="card list">
+      <div class="list-head">
+        <select class="select input-sm" aria-label="Filtrar por tipo" [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)">
+          <option value="">Todos los tipos</option>
+          @for (type of contentTypes; track type) {
+            <option [value]="type">{{ typeLabels[type] }}</option>
+          }
+        </select>
+        <span class="text-small text-secondary">{{ visible().length }} plantillas</span>
+      </div>
+      @for (template of visible(); track template.template_id) {
+        <button class="item" type="button" [class.is-active]="selected() === template.template_id" (click)="select(template)">
+          <div class="col grow" style="gap: 2px">
+            <div class="row">
+              <span class="text-small text-strong truncate">{{ template.name }}</span>
+              @if (template.is_default) {
+                <span class="tag tag-positive text-xs"><app-icon name="star" [size]="12" /> Predeterminada</span>
+              }
+            </div>
+            <span class="text-xs text-secondary">
+              {{ template.target_type }} · {{ template.metadata_contract.length }} campos ·
+              {{ template.allow_published_edit ? 'edita publicados' : 'publicados bloqueados' }}
+            </span>
+          </div>
+        </button>
+      } @empty {
+        <p class="empty text-small">No hay plantillas de este tipo.</p>
+      }
+    </section>
+
+    @if (draft(); as d) {
+      @let e = errors();
+      <section class="card card-pad col form">
+        <div class="row">
+          <h2 class="text-subheading grow">{{ isNew() ? 'Nueva plantilla' : 'Editar «' + current()?.name + '»' }}</h2>
+          @if (!isNew()) {
+            <span class="text-xs text-tertiary mono">{{ current()?.template_id }}</span>
+          }
+        </div>
+
+        <div class="grid">
+          <label class="field">
+            <span class="field-label">Nombre</span>
+            <input class="input" [class.is-invalid]="!!e['name']" [(ngModel)]="d.name" (ngModelChange)="touch()" />
+            @if (e['name']) {
+              <span class="field-error">{{ e['name'] }}</span>
+            }
+          </label>
+          <label class="field">
+            <span class="field-label">Tipo de contenido (target_type)</span>
+            <select class="select" [disabled]="!isNew()" [(ngModel)]="d.target_type" (ngModelChange)="touch()">
+              @for (type of contentTypes; track type) {
+                <option [value]="type">{{ type }} · {{ typeLabels[type] }}</option>
+              }
+            </select>
+            @if (!isNew()) {
+              <span class="field-description">Inmutable: cambiarlo responde 422 IMMUTABLE_FIELD.</span>
+            }
+          </label>
+        </div>
+
+        <div class="grid">
+          <label class="checkbox">
+            <input type="checkbox" [disabled]="!isNew() && !!current()?.is_default" [(ngModel)]="d.is_default" (ngModelChange)="touch()" />
+            <span class="col" style="gap: 2px">
+              <span>Plantilla predeterminada</span>
+              <span class="text-small text-secondary">
+                @if (!isNew() && current()?.is_default) {
+                  Siempre debe haber una: para quitarla, marca otra como predeterminada.
+                } @else {
+                  Solo hay una en todo el sistema; la anterior deja de serlo.
+                }
+              </span>
+            </span>
+          </label>
+          <label class="checkbox">
+            <input type="checkbox" [disabled]="!isNew()" [(ngModel)]="d.allow_published_edit" (ngModelChange)="touch()" />
+            <span class="col" style="gap: 2px">
+              <span>Permitir editar documentos publicados</span>
+              <span class="text-small text-secondary">
+                allow_published_edit · {{ isNew() ? 'se fija al crear la plantilla' : 'inmutable' }}.
+              </span>
+            </span>
+          </label>
+        </div>
+
+        <div class="col contract">
+          <div class="row">
+            <span class="text-small text-strong grow">Contrato de metadatos</span>
+            <button class="btn btn-neutral btn-sm" type="button" (click)="addField()"><app-icon name="plus" [size]="14" /> Campo</button>
+          </div>
+          <table class="table">
+            <thead>
+              <tr>
+                <th>field_key</th>
+                <th>expected_type</th>
+                <th>Requerido</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (rule of d.contract; track $index; let i = $index) {
+                <tr>
+                  <td>
+                    <input
+                      class="input input-sm mono"
+                      [class.is-invalid]="!!e['field-' + i]"
+                      placeholder="reading_time"
+                      [attr.aria-label]="'Campo ' + (i + 1)"
+                      [(ngModel)]="rule.field_key"
+                      (ngModelChange)="touch()"
+                    />
+                    @if (e['field-' + i]) {
+                      <span class="field-error text-xs">{{ e['field-' + i] }}</span>
+                    }
+                  </td>
+                  <td>
+                    <select class="select input-sm" aria-label="Tipo" [(ngModel)]="rule.expected_type" (ngModelChange)="touch()">
+                      @for (type of metadataTypes; track type) {
+                        <option [value]="type">{{ type }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td>
+                    <input class="switch" type="checkbox" role="switch" aria-label="Requerido" [(ngModel)]="rule.is_required" (ngModelChange)="touch()" />
+                  </td>
+                  <td>
+                    <button class="icon-btn" type="button" aria-label="Quitar campo" title="Quitar campo" (click)="removeField(i)">
+                      <app-icon name="trash" [size]="16" />
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (e['contract']) {
+            <span class="field-error">{{ e['contract'] }}</span>
+          }
+          @if (!isNew()) {
+            <span class="text-small text-secondary">
+              Un cambio en el contrato aplica a los borradores; los publicados siguen validándose con su copia congelada.
+            </span>
+          }
+        </div>
+
+        <details class="layout-json">
+          <summary class="text-small text-strong">layout_structure (JSON)</summary>
+          <textarea class="textarea mono" rows="6" [class.is-invalid]="!!e['layout']" [(ngModel)]="d.layout" (ngModelChange)="touch()"></textarea>
+          @if (e['layout']) {
+            <span class="field-error">{{ e['layout'] }}</span>
+          }
+        </details>
+
+        @if (problem(); as p) {
+          <div class="notice notice-alert" role="alert">
+            <app-icon name="alert-triangle" />
+            <div class="col" style="gap: 4px">
+              <span class="notice-title">{{ p.title }}</span>
+              <span>{{ p.message }}</span>
+              <span class="text-xs mono">{{ p.status }} {{ p.code }}</span>
+            </div>
+          </div>
+        }
+
+        <div class="row actions">
+          @if (!isNew()) {
+            <button class="btn btn-danger-subtle" type="button" (click)="deleting.set(current())">
+              <app-icon name="trash" [size]="16" /> Eliminar
+            </button>
+          }
+          <span class="spacer"></span>
+          <button class="btn btn-neutral" type="button" (click)="cancel()">Cancelar</button>
+          <button class="btn" type="button" [disabled]="hasErrors() || saving()" (click)="save()">
+            {{ saving() ? 'Guardando…' : isNew() ? 'Crear plantilla' : 'Guardar cambios' }}
+          </button>
+        </div>
+      </section>
+    } @else {
+      <section class="card empty-state">
+        <app-icon name="layout" [size]="32" />
+        <span>Elige una plantilla para ver y editar su contrato, o crea una nueva.</span>
+      </section>
+    }
+  </div>
+</div>
+
+@if (deleting(); as template) {
+  <app-delete-template-dialog [template]="template" (deleted)="onDeleted()" (closed)="deleting.set(null)" />
+}

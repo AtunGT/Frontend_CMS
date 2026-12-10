@@ -1,0 +1,109 @@
+<aside class="sidebar">
+  <div class="brand">
+    <span class="brand-mark">C</span>
+    <div class="col" style="gap: 0">
+      <span class="text-strong">CMS Core</span>
+      <span class="text-small text-secondary">Consola web</span>
+    </div>
+  </div>
+
+  <nav class="nav" aria-label="Contenido">
+    <span class="nav-section">Contenido</span>
+    @for (item of contentNav; track item.link) {
+      <a class="nav-item" [routerLink]="item.link" routerLinkActive="is-active">
+        <app-icon [name]="item.icon" />
+        {{ item.label }}
+      </a>
+    }
+    @if (auth.isAdmin()) {
+      <span class="nav-section">Administración</span>
+      @for (item of adminNav; track item.link) {
+        <a class="nav-item" [routerLink]="item.link" routerLinkActive="is-active">
+          <app-icon [name]="item.icon" />
+          {{ item.label }}
+        </a>
+      }
+    }
+  </nav>
+
+  @if (auth.user(); as user) {
+    <div class="user">
+      <span class="avatar">{{ user.initials }}</span>
+      <div class="col grow" style="gap: 0">
+        <span class="text-small text-strong truncate">{{ user.name }}</span>
+        <span class="text-small text-secondary">{{ roleLabels[user.role] }}</span>
+      </div>
+      <button class="icon-btn" type="button" aria-label="Cerrar sesión" title="Cerrar sesión" (click)="logout()">
+        <app-icon name="log-out" />
+      </button>
+    </div>
+  }
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <span class="text-small text-secondary">{{ breadcrumb().join(' / ') }}</span>
+    <span class="spacer"></span>
+
+    @switch (apiOnline()) {
+      @case (true) {
+        <span class="tag tag-positive" [title]="'cms-core-api ' + apiVersion()">API v1 · en línea</span>
+      }
+      @case (false) {
+        <span class="tag tag-danger" title="No responde http://localhost:8000/health">API sin conexión</span>
+      }
+      @default {
+        <span class="tag tag-neutral">Comprobando API…</span>
+      }
+    }
+
+    <form class="search" role="search" (submit)="$event.preventDefault(); submitSearch()">
+      <input
+        class="search-input"
+        type="search"
+        placeholder="Buscar por título o slug…"
+        aria-label="Buscar documentos"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+      <button class="icon-btn" type="submit" aria-label="Buscar"><app-icon name="search" [size]="16" /></button>
+    </form>
+
+    <div class="bell">
+      <button class="icon-btn" type="button" aria-label="Avisos" (click)="toggleBell()">
+        <app-icon name="bell" />
+        @if (toasts.unread()) {
+          <span class="dot">{{ toasts.unread() }}</span>
+        }
+      </button>
+      @if (bellOpen()) {
+        <div class="bell-panel card">
+          <div class="row bell-head">
+            <span class="text-strong">Avisos de la sesión</span>
+            <span class="spacer"></span>
+            <button class="icon-btn" type="button" aria-label="Cerrar" (click)="bellOpen.set(false)">
+              <app-icon name="x" [size]="16" />
+            </button>
+          </div>
+          @for (item of toasts.history(); track item.id) {
+            <div class="bell-item">
+              <span class="text-small text-strong">{{ item.title }}</span>
+              @if (item.body) {
+                <span class="text-small text-secondary">{{ item.body }}</span>
+              }
+              @if (item.code) {
+                <span class="text-xs mono text-secondary">{{ item.code }}</span>
+              }
+            </div>
+          } @empty {
+            <p class="text-small text-secondary bell-item">Todavía no hay avisos.</p>
+          }
+        </div>
+      }
+    </div>
+  </header>
+
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>

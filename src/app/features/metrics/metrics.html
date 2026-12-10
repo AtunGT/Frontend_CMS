@@ -1,0 +1,120 @@
+<div class="page">
+  <div class="page-header">
+    <div class="col">
+      @if (current(); as doc) {
+        <div class="row">
+          <h1 class="text-heading">{{ doc.title }}</h1>
+          <app-status-badge [status]="doc.status" />
+        </div>
+        <p class="text-small text-secondary">
+          Publicado el {{ fullDate(doc.published_at) }} · /{{ doc.slug }} · {{ doc.content_type }} ·
+          <a [routerLink]="['/documentos', doc.document_id]">abrir en el editor</a>
+        </p>
+      } @else {
+        <h1 class="text-heading">Métricas</h1>
+        <p class="text-small text-secondary">Solo los documentos publicados o archivados tienen métricas.</p>
+      }
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <label class="field doc-select">
+      <span class="text-small text-secondary">Documento</span>
+      <select class="select input-sm" [ngModel]="id()" (ngModelChange)="choose($event)">
+        @if (!id()) {
+          <option [ngValue]="undefined" disabled>Elige un documento</option>
+        }
+        @for (doc of published(); track doc.document_id) {
+          <option [ngValue]="doc.document_id">{{ doc.title }} ({{ doc.status === 'ARCHIVADO' ? 'archivado' : 'publicado' }})</option>
+        }
+      </select>
+    </label>
+    <span class="spacer"></span>
+    <label class="field">
+      <span class="text-small text-secondary">Desde</span>
+      <input class="input input-sm" type="date" [(ngModel)]="dateFrom" />
+    </label>
+    <label class="field">
+      <span class="text-small text-secondary">Hasta</span>
+      <input class="input input-sm" type="date" [(ngModel)]="dateTo" />
+    </label>
+    <button class="btn btn-neutral btn-sm" type="button" [disabled]="!id() || loading()" (click)="fetch()">
+      <app-icon name="refresh" [size]="16" /> {{ loading() ? 'Consultando…' : 'Actualizar' }}
+    </button>
+  </div>
+
+  @if (listLoaded() && !published().length) {
+    <div class="card empty-state">Todavía no hay documentos publicados. Publica uno desde el editor para ver sus métricas.</div>
+  }
+
+  @if (problem(); as p) {
+    <div class="notice notice-alert" role="alert">
+      <app-icon [name]="p.code === 'ANALYTICS_TIMEOUT' ? 'clock' : 'alert-triangle'" />
+      <div class="col grow" style="gap: 4px">
+        <span class="notice-title">{{ p.title }}</span>
+        <span>{{ p.message }}. El resto de la consola sigue disponible.</span>
+        <span class="text-xs mono">{{ p.status }} {{ p.code }}</span>
+      </div>
+      <button class="btn btn-neutral btn-sm" type="button" (click)="fetch()">Reintentar</button>
+    </div>
+  }
+
+  @if (loading() && !metrics()) {
+    <p class="text-small text-secondary">Consultando el servicio analítico…</p>
+  }
+
+  @if (metrics(); as m) {
+    <div class="cards">
+      @for (card of cards(); track card.label) {
+        <div class="card kpi">
+          <div class="row">
+            <span class="text-small text-secondary">{{ card.label }}</span>
+            <span class="spacer"></span>
+            <app-icon [name]="card.icon" [size]="16" />
+          </div>
+          <span class="kpi-value">{{ card.value }}</span>
+          <span class="text-xs text-tertiary mono">{{ card.detail }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="two">
+      <section class="card card-pad col">
+        <span class="text-subheading">Etapa del ciclo de vida</span>
+        <span class="text-small text-secondary">post_lifecycle_stage, calculada por el servicio analítico</span>
+        <ol class="stepper">
+          @for (stage of stages; track stage; let i = $index) {
+            <li [class.done]="i < stageIndex()" [class.current]="i === stageIndex()">
+              <span class="bar"></span>
+              <span class="text-xs text-strong">{{ stage }}</span>
+              <span class="text-xs text-secondary">{{ stageLabels[stage].hint }}</span>
+              @if (i === stageIndex()) {
+                <span class="tag tag-positive text-xs">Etapa actual</span>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+
+      <section class="card card-pad col">
+        <span class="text-subheading">Embudo de lectura</span>
+        <span class="text-small text-secondary">Calculado con las métricas agregadas de la respuesta</span>
+        @for (step of funnel(); track step.label) {
+          <div class="col funnel-step">
+            <div class="row">
+              <span class="text-small">{{ step.label }}</span>
+              <span class="spacer"></span>
+              <span class="text-small text-strong">{{ step.text }}</span>
+            </div>
+            <div class="progress"><span [style.width.%]="step.ratio * 100"></span></div>
+          </div>
+        }
+      </section>
+    </div>
+
+    <p class="text-xs text-tertiary">
+      Fuente: GET /api/v1/documents/{{ m.document_id }}/metrics · metric_reference_id {{ m.metric_reference_id }}. La API
+      no guarda caché; si el servicio analítico tarda más que su umbral (15 s por defecto) responde 504 ANALYTICS_TIMEOUT.
+    </p>
+  }
+</div>

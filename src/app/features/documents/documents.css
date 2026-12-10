@@ -1,0 +1,72 @@
+.kpi-btn {
+  text-align: left;
+  cursor: pointer;
+}
+
+.kpi-btn:hover {
+  border-color: var(--sds-color-border-default-secondary);
+}
+
+.kpi-btn.is-active {
+  border-color: var(--sds-color-border-brand-default);
+  box-shadow: inset 0 0 0 1px var(--sds-color-border-brand-default);
+}
+
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sds-space-300);
+}
+
+.filter {
+  width: auto;
+  min-width: 170px;
+}
+
+.table-card {
+  overflow: hidden;
+}
+
+.title-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 420px;
+}
+
+.doc-link {
+  text-decoration: none;
+}
+
+.doc-link:hover {
+  text-decoration: underline;
+}
+
+.mono-slug {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions-col {
+  width: 120px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--sds-space-300);
+  padding: var(--sds-space-300) var(--sds-space-400);
+  border-top: 1px solid var(--sds-color-border-default-default);
+  background: var(--sds-color-background-default-secondary);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

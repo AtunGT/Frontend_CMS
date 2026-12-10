@@ -1,0 +1,121 @@
+@let w = work();
+@let p = progress();
+
+<section class="col section">
+  <h3 class="text-subheading">Datos del documento</h3>
+  <div class="grid">
+    <label class="field">
+      <span class="field-label">Título</span>
+      <input class="input" [class.is-invalid]="!!titleError()" [disabled]="readonly()" [ngModel]="w.title" (ngModelChange)="setDocField('title', $event)" />
+      @if (titleError()) {
+        <span class="field-error">{{ titleError() }}</span>
+      }
+    </label>
+    <label class="field">
+      <span class="field-label">Slug</span>
+      <input class="input mono" [class.is-invalid]="!!slugError()" [disabled]="readonly()" [ngModel]="w.slug" (ngModelChange)="setDocField('slug', $event)" />
+      @if (slugError()) {
+        <span class="field-error">{{ slugError() }}</span>
+      }
+    </label>
+  </div>
+  <label class="field">
+    <span class="field-label">Plantilla</span>
+    <span class="field-description">Se puede cambiar en BORRADOR o EN_REVISION (misma target_type); se congela al publicar.</span>
+    <select class="select" [disabled]="!canChangeTemplate() || readonly()" [ngModel]="w.template_id" (ngModelChange)="templateChange.emit($event)">
+      @for (template of templates(); track template.template_id) {
+        <option [value]="template.template_id">
+          {{ template.name }}{{ template.is_default ? ' (predeterminada)' : '' }} · {{ template.target_type }}
+        </option>
+      }
+      @if (!canChangeTemplate()) {
+        <option [value]="w.template_id">{{ contractSource() }}</option>
+      }
+    </select>
+  </label>
+</section>
+
+<section class="card card-pad col progress-card">
+  <div class="row">
+    <span class="text-small text-strong">Metadatos requeridos</span>
+    <span class="spacer"></span>
+    <span class="text-small" [class.text-danger]="p.percent < 100">{{ p.filled }} de {{ p.total }} · {{ p.percent }} %</span>
+  </div>
+  <div class="progress" role="progressbar" [attr.aria-valuenow]="p.percent" aria-valuemin="0" aria-valuemax="100">
+    <span [style.width.%]="p.percent"></span>
+  </div>
+  <span class="text-small text-secondary">
+    Para publicar se necesita el 100 % de los campos requeridos del contrato.
+    @if (p.missing.length) {
+      Faltan: <span class="mono">{{ p.missing.join(', ') }}</span>.
+    }
+  </span>
+</section>
+
+<section class="col section">
+  <div class="row">
+    <h3 class="text-subheading">Contrato de metadatos</h3>
+    <span class="text-small text-secondary">{{ contractSource() }} · {{ contract().length }} campos</span>
+  </div>
+  <div class="grid">
+    @for (rule of contract(); track rule.field_key) {
+      @let error = fieldError(rule);
+      <div class="field">
+        <span class="field-label text-small">
+          <span class="mono">{{ rule.field_key }}</span>
+          <span class="text-secondary"> · {{ rule.expected_type }} · {{ rule.is_required ? 'requerido' : 'opcional' }}</span>
+        </span>
+        @if (rule.expected_type === 'BOOL') {
+          <label class="row bool">
+            <input
+              class="switch"
+              type="checkbox"
+              role="switch"
+              [disabled]="readonly()"
+              [checked]="w.metadata[rule.field_key] === true"
+              (change)="setBool(rule, $any($event.target).checked)"
+            />
+            <span class="text-small text-secondary">
+              @if (w.metadata[rule.field_key] === undefined) {
+                Sin valor
+              } @else {
+                {{ w.metadata[rule.field_key] ? 'Sí' : 'No' }}
+              }
+            </span>
+          </label>
+        } @else {
+          <input
+            class="input input-sm"
+            [class.is-invalid]="!!w.metaErrors[rule.field_key] || !!apiErrors()[rule.field_key]"
+            [type]="inputType(rule)"
+            [step]="rule.expected_type === 'INT' ? 1 : 'any'"
+            [placeholder]="hints[rule.expected_type]"
+            [disabled]="readonly()"
+            [ngModel]="w.metaInputs[rule.field_key] ?? ''"
+            (ngModelChange)="setText(rule, $event)"
+          />
+        }
+        @if (error) {
+          <span class="field-error text-small">{{ error }}</span>
+        }
+      </div>
+    }
+  </div>
+
+  @if (unknownKeys().length) {
+    <div class="notice notice-warning">
+      <app-icon name="alert-triangle" />
+      <div class="col" style="gap: 4px">
+        <span class="notice-title">Campos que no están en el contrato</span>
+        <span>La API rechaza los campos desconocidos (UNKNOWN_FIELD). Quítalos antes de guardar.</span>
+        <div class="row wrap">
+          @for (key of unknownKeys(); track key) {
+            <button class="btn btn-neutral btn-sm" type="button" [disabled]="readonly()" (click)="clear(key)">
+              Quitar <span class="mono">{{ key }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</section>

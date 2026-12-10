@@ -1,0 +1,103 @@
+@if (!readonly()) {
+  <div class="toolbar">
+    <span class="text-small text-strong">Añadir bloque:</span>
+    @for (type of blockTypes; track type) {
+      <button class="btn btn-neutral btn-sm" type="button" (click)="add(type)">{{ labels[type] }}</button>
+    }
+  </div>
+}
+
+<div class="blocks" [class.is-readonly]="readonly()">
+  @for (block of work().blocks; track block.key; let i = $index, first = $first, last = $last) {
+    @let issues = blockFindings(block);
+    <div
+      class="block"
+      [attr.data-key]="block.key"
+      [class.is-selected]="selectedKey() === block.key"
+      [class.has-finding]="issues.length > 0"
+      (click)="select(block)"
+    >
+      <span class="order">{{ order(i) }}</span>
+      <div class="body">
+        <div class="row head">
+          <span class="type">{{ block.block_type }}</span>
+          @if (!block.block_id) {
+            <span class="tag tag-outline text-xs">nuevo</span>
+          }
+          <span class="spacer"></span>
+          @if (!readonly()) {
+            <button class="icon-btn" type="button" title="Subir" aria-label="Subir bloque" [disabled]="first" (click)="move(i, -1, $event)">
+              <app-icon name="arrow-up" [size]="16" />
+            </button>
+            <button class="icon-btn" type="button" title="Bajar" aria-label="Bajar bloque" [disabled]="last" (click)="move(i, 1, $event)">
+              <app-icon name="arrow-down" [size]="16" />
+            </button>
+            <button
+              class="icon-btn"
+              type="button"
+              title="Eliminar bloque"
+              aria-label="Eliminar bloque"
+              [disabled]="work().blocks.length === 1"
+              (click)="remove(i, $event)"
+            >
+              <app-icon name="trash" [size]="16" />
+            </button>
+          }
+        </div>
+
+        @if (selectedKey() === block.key && !readonly()) {
+          <div class="fields" (click)="$event.stopPropagation()">
+            @switch (block.block_type) {
+              @case ('HEADING') {
+                <div class="row">
+                  <input class="input input-sm grow" aria-label="Texto del encabezado" [ngModel]="block.content_payload['text']" (ngModelChange)="set(block, 'text', $event)" />
+                  <select class="select input-sm level" aria-label="Nivel" [ngModel]="block.content_payload['level'] ?? 2" (ngModelChange)="set(block, 'level', +$event)">
+                    @for (level of levels; track level) {
+                      <option [ngValue]="level">H{{ level }}</option>
+                    }
+                  </select>
+                </div>
+              }
+              @case ('CODE') {
+                <input class="input input-sm" placeholder="Lenguaje (bash, python, json…)" aria-label="Lenguaje" [ngModel]="block.content_payload['language']" (ngModelChange)="set(block, 'language', $event)" />
+                <textarea class="textarea mono code" rows="5" aria-label="Código" [ngModel]="block.content_payload['code']" (ngModelChange)="set(block, 'code', $event)"></textarea>
+              }
+              @case ('LIST') {
+                <textarea class="textarea" rows="4" placeholder="Un elemento por renglón" aria-label="Elementos de la lista" [ngModel]="listText(block)" (ngModelChange)="setList(block, $event)"></textarea>
+              }
+              @case ('IMAGE') {
+                <input class="input input-sm" placeholder="https://… o nombre del archivo" aria-label="URL de la imagen" [ngModel]="block.content_payload['url']" (ngModelChange)="set(block, 'url', $event)" />
+                <input class="input input-sm" placeholder="Texto alternativo" aria-label="Texto alternativo" [ngModel]="block.content_payload['alt']" (ngModelChange)="set(block, 'alt', $event)" />
+              }
+              @case ('SECTION') {
+                <input class="input input-sm" aria-label="Título de la sección" [ngModel]="block.content_payload['title']" (ngModelChange)="set(block, 'title', $event)" />
+              }
+              @default {
+                <textarea class="textarea" rows="3" [attr.aria-label]="labels[block.block_type]" [ngModel]="block.content_payload['text']" (ngModelChange)="set(block, 'text', $event)"></textarea>
+              }
+            }
+          </div>
+        } @else {
+          <p class="summary" [class.mono]="block.block_type === 'CODE'" [class.empty]="!summary(block)">
+            {{ summary(block) || 'Vacío: haz clic para escribir' }}
+          </p>
+        }
+
+        @for (finding of issues; track $index) {
+          <div class="finding">
+            <app-icon name="alert-triangle" [size]="14" />
+            <span>
+              @if (finding.category) {
+                <strong>{{ finding.category }}</strong> ·
+              }
+              {{ finding.issue }}
+              @if (finding.line) {
+                <span class="text-secondary"> (línea {{ finding.line }})</span>
+              }
+            </span>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
